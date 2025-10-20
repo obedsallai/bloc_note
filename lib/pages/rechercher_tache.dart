@@ -447,9 +447,9 @@ class _RechercherTacheState extends State<RechercherTache> {
   }
 
   void _showSnackBar(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+    );
   }
 
   void saveTask() {
@@ -548,6 +548,13 @@ class _RechercherTacheState extends State<RechercherTache> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Color.fromARGB(
+          255,
+          245,
+          238,
+          238,
+        ), // Fond blanc propre
+
         title:
             // Hero(
             //   tag: 'RechercherTache',

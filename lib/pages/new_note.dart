@@ -496,7 +496,9 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter_quill_extensions/flutter_quill_extensions.dart';
 import 'dart:convert';
 import 'package:hive/hive.dart';
+import 'package:provider/provider.dart';
 import 'package:path_provider/path_provider.dart'; // Ajout pour gérer les fichiers locaux
+import '../models/longpress.dart';
 import "../models/note.dart";
 
 class NewNotePage extends StatefulWidget {
@@ -515,6 +517,7 @@ class _NewNotePageState extends State<NewNotePage> {
   bool can_save = false;
   bool edit_mode = false;
   bool advancedOptions = false;
+  bool _isLocked = false; // Ajout de l'état de verrouillage
 
   final QuillController _quillController = QuillController.basic();
   File? _image;
@@ -523,6 +526,17 @@ class _NewNotePageState extends State<NewNotePage> {
   @override
   void initState() {
     super.initState();
+
+    // Initialiser l'état de verrouillage en fonction du contexte
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        final model = Provider.of<LongPressModel>(context, listen: false);
+        setState(() {
+          _isLocked = model.isViewingLocked;
+        });
+      }
+    });
+
     _loadNote();
 
     // Écouter les changements dans le QuillController pour activer le bouton de sauvegarde
@@ -581,16 +595,19 @@ class _NewNotePageState extends State<NewNotePage> {
 
       // Écrire le contenu dans le fichier
       // await file.writeAsString(jsonContent);
+      final selectedFolder = context.read<LongPressModel>().selectedFolder;
 
       Note note = Note(
         id: (Hive.box<Note>('notes').values.toList().length + 1),
         titre: _controller.text,
-        // note:
-        //     '${directory.path}/note_${DateTime.now().millisecondsSinceEpoch}.json',
         note: jsonContent,
+        // Une note verrouillée n'appartient pas à un dossier
+        dossierId: _isLocked ? null : selectedFolder?.id,
+        deleted: false,
+        isLocked: _isLocked, // On enregistre l'état de verrouillage
       );
       var noteBox = Hive.box<Note>('notes');
-      noteBox.add(note);  
+      noteBox.add(note);
       // Afficher un message de succès
       _showSnackBar('Note enregistrée avec succès !');
       setState(() {
@@ -658,9 +675,9 @@ class _NewNotePageState extends State<NewNotePage> {
 
   // Afficher un message d'erreur
   void _showSnackBar(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+    );
   }
 
   void _undo() {
@@ -743,9 +760,20 @@ class _NewNotePageState extends State<NewNotePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Color.fromARGB(255, 245, 238, 238), // Fond blanc propre
+
       appBar: AppBar(
         title: Text("Sans nom"),
         actions: [
+          IconButton(
+            icon: Icon(_isLocked ? Icons.lock : Icons.lock_open_outlined),
+            tooltip: "Verrouiller la note",
+            onPressed: () {
+              setState(() {
+                _isLocked = !_isLocked;
+              });
+            },
+          ),
           if (do_and_undo)
             IconButton(
               onPressed: _historyIndex > 0 ? _undo : null,

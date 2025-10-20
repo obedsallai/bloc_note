@@ -2,10 +2,70 @@ import 'package:bloc/models/tache.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import '../models/note.dart';
+import '../models/dossier.dart';
 
 class LongPressModel with ChangeNotifier {
   bool _longPress = false;
   bool _restart = false;
+  // image sélectionnée dans le foldersPage.
+  String _selectedChemin = "";
+  String get chemin => _selectedChemin;
+  void updateSelectedChemin(String newValue) {
+    _selectedChemin = newValue;
+
+    notifyListeners();
+  }
+
+  // selectedFolder est l'attribut qui permet de récupérer l'id  du dossier.
+  int _selectedFolderId = 0;
+  int get selectedFolderId => _selectedFolderId;
+
+  void updateSelectedFolderId(int folder) {
+    _selectedFolderId = folder;
+  }
+
+  // selectedFolder est l'attribut qui permet de récupérer l'id  du dossier.
+  Dossier? _selectedFolder;
+  Dossier? get selectedFolder => _selectedFolder;
+
+  void updateSelectedFolder(Dossier folder) {
+    _selectedFolder = folder;
+    // Un dossier étant sélectionné, on s'assure que les autres modes sont désactivés
+    _isViewingLocked = false;
+    _deletedNote = false;
+    notifyListeners();
+  }
+
+  void deleteSelectedFolder() {
+    _selectedFolder = null;
+    notifyListeners();
+  }
+
+  bool? _deletedNote;
+  bool? get deletedNote => _deletedNote;
+  void updateDeletedNote(bool newValue) {
+    _deletedNote = newValue;
+    // La corbeille étant sélectionnée, on s'assure que les autres modes sont désactivés
+    if (newValue) {
+      _isViewingLocked = false;
+      _selectedFolder = null;
+    }
+    notifyListeners();
+  }
+
+  bool _isViewingLocked = false;
+  bool get isViewingLocked => _isViewingLocked;
+
+  void updateViewingLocked(bool isLocked) {
+    _isViewingLocked = isLocked;
+    // Quand on active/désactive le mode vérouillé, on désactive les autres modes
+    if (isLocked) {
+      _selectedFolder = null;
+      _deletedNote = false;
+    }
+    notifyListeners();
+  }
+
   // case à cocher complète
   bool _allItemsSelected = false;
   List<Tache> _allItems = [];
@@ -189,11 +249,20 @@ class LongPressModel with ChangeNotifier {
     });
 
     for (var key in keysToDelete) {
-      await noteBox.delete(key);
+      final note = await noteBox.get(key);
+      if (note!.deleted != null) {
+        note.deleted = true;
+        noteBox.put(key, note);
+      }
+      // await noteBox.delete(key);
     }
 
     _selectedNotes.clear();
     _longPressNote = false;
     notifyListeners();
+  }
+
+  int getFoldersLength() {
+    return Hive.box<Dossier>('dossiers').values.length;
   }
 }

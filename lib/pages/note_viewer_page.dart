@@ -88,6 +88,7 @@ class _NoteViewerPageState extends State<NoteViewerPage> {
         id: widget.note.id,
         titre: _controller.text,
         note: jsonContent,
+        deleted: false,
       );
 
       // Find the key of the note to update
@@ -166,9 +167,9 @@ class _NoteViewerPageState extends State<NoteViewerPage> {
   }
 
   void _showSnackBar(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+    );
   }
 
   void _undo() {
@@ -251,6 +252,7 @@ class _NoteViewerPageState extends State<NoteViewerPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Color.fromARGB(255, 245, 238, 238), // Fond blanc propre
       appBar: AppBar(
         title: Text(
           widget.note.titre!.isEmpty ? "Sans nom" : widget.note.titre!,

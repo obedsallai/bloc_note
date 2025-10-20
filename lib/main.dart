@@ -1,3 +1,4 @@
+import 'package:bloc/models/dossier.dart';
 import 'package:bloc/models/longpress.dart';
 import 'package:bloc/pages/notes.dart';
 import 'package:bloc/pages/settings.dart';
@@ -21,10 +22,13 @@ void main() async {
   //Enregiqtrer l'adaptateur généré  pour le modèle Tache
   Hive.registerAdapter(TacheAdapter());
   Hive.registerAdapter(NoteAdapter());
+  Hive.registerAdapter(DossierAdapter());
+
   Hive.registerAdapter(TimeOfDayAdapter());
   // Ouvrir une boîte pour stocker les données
   await Hive.openBox<Tache>('taches');
   await Hive.openBox<Note>('notes');
+  await Hive.openBox<Dossier>('dossiers');
 
   runApp(
     ChangeNotifierProvider(
@@ -148,7 +152,6 @@ class _MyHomePageState extends State<MyHomePage> {
 
   AppBar _buildAppBar(BuildContext context, bool isLongPressActive) {
     final longPressModel = context.watch<LongPressModel>();
-    
 
     return AppBar(
       leading: isLongPressActive
@@ -275,9 +278,8 @@ class _MyHomePageState extends State<MyHomePage> {
           BottomNavigationBarItem(
             icon: IconButton(
               onPressed: () {
-                
                 longPressModel.deleteSelectedTasks(
-                  longPressModel.selectedItems, 
+                  longPressModel.selectedItems,
                 );
                 longPressModel.updateLongPress(false);
               },
@@ -303,7 +305,10 @@ class _MyHomePageState extends State<MyHomePage> {
       currentIndex: selectedIndex,
       onTap: setIndex,
       items: const [
-        BottomNavigationBarItem(icon: Icon(Icons.book_sharp), label: "Notes"),
+        BottomNavigationBarItem(
+          icon: Icon(CupertinoIcons.pencil_outline),
+          label: "Notes",
+        ),
         BottomNavigationBarItem(
           icon: Icon(Icons.check_circle),
           label: "Tâches",

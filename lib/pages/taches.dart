@@ -32,7 +32,7 @@ class _TachesPageState extends State<TachesPage> {
   void initState() {
     super.initState();
     loadTask();
-    
+
     // bool restart = context.watch<LongPressModel>().restart;
     // if (restart) {
     //   loadTask();
@@ -645,6 +645,7 @@ class _TachesPageState extends State<TachesPage> {
       SnackBar(
         backgroundColor: Colors.blueAccent,
         content: Text(message, style: TextStyle(color: Colors.white)),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -664,7 +665,7 @@ class _TachesPageState extends State<TachesPage> {
     // final _tachesTermine = _taches.where((t) => t.termine == true).toList();
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: Color.fromARGB(255, 245, 238, 238), // Fond blanc propre
       floatingActionButton: FloatingActionButton(
         backgroundColor: Colors.white,
         onPressed: () => _buildModal(),

@@ -72,6 +72,8 @@ class _RechercherNoteState extends State<RechercherNote> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Color.fromARGB(255, 245, 238, 238), // Fond blanc propre
+
       appBar: AppBar(
         title: TextField(
           controller: _searchController,

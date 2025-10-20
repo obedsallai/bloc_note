@@ -20,19 +20,28 @@ class NoteAdapter extends TypeAdapter<Note> {
       id: fields[0] as int,
       titre: fields[1] as String?,
       note: fields[2] as String,
+      dossierId: fields[3] as int?,
+      deleted: fields[4] as bool,
+      isLocked: fields[5] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, Note obj) {
     writer
-      ..writeByte(3)
+      ..writeByte(6)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
       ..write(obj.titre)
       ..writeByte(2)
-      ..write(obj.note);
+      ..write(obj.note)
+      ..writeByte(3)
+      ..write(obj.dossierId)
+      ..writeByte(4)
+      ..write(obj.deleted)
+      ..writeByte(5)
+      ..write(obj.isLocked);
   }
 
   @override

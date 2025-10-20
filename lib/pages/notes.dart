@@ -11,6 +11,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../models/note.dart';
 import '../models/longpress.dart';
 import 'package:lottie/lottie.dart';
+import 'package:animate_do/animate_do.dart';
 
 class NotePage extends StatefulWidget {
   const NotePage({super.key});
@@ -29,9 +30,9 @@ class _NotePageState extends State<NotePage> {
   }
 
   void _showSnackBar(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+    );
   }
 
   Widget _buildNotes(
@@ -42,11 +43,12 @@ class _NotePageState extends State<NotePage> {
     if (notes.isEmpty) {
       return Center(
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Lottie.asset(
               "assets/pen.json",
-              width: double.infinity,
-              height: MediaQuery.of(context).size.height / 3,
+              width: double.infinity / 2,
+              height: MediaQuery.of(context).size.height / 6,
             ),
             Padding(
               padding: EdgeInsets.only(top: 5),
@@ -123,8 +125,22 @@ class _NotePageState extends State<NotePage> {
     return Consumer<LongPressModel>(
       builder: (context, longPressModel, child) {
         return Scaffold(
+          backgroundColor: Color.fromARGB(
+            255,
+            245,
+            238,
+            238,
+          ), // Fond blanc propre
+
           appBar: longPressModel.longPressNote
               ? AppBar(
+                  backgroundColor: Color.fromARGB(
+                    255,
+                    245,
+                    238,
+                    238,
+                  ), // Fond blanc propre
+
                   title: Text(
                     '${longPressModel.selectedNotesCount} sélectionnée(s)',
                   ),
@@ -139,8 +155,32 @@ class _NotePageState extends State<NotePage> {
           body: ValueListenableBuilder(
             valueListenable: Hive.box<Note>('notes').listenable(),
             builder: (context, Box<Note> box, _) {
-              final notes = box.values.toList();
-              context.read<LongPressModel>().setAllNotes(notes);
+              final allNotes = box.values.toList();
+              final selectedFolder = longPressModel.selectedFolder;
+
+              List<Note> filteredNotes;
+
+              // NOUVELLE LOGIQUE DE FILTRAGE
+              if (longPressModel.isViewingLocked) {
+                // 1. Mode verrouillé : montrer uniquement les notes verrouillées
+                filteredNotes = allNotes.where((note) => note.isLocked).toList();
+              } else if (longPressModel.deletedNote == true) {
+                // 2. Mode corbeille : montrer les notes supprimées
+                filteredNotes = allNotes.where((note) => note.deleted == true).toList();
+              } else if (selectedFolder != null) {
+                // 3. Mode dossier : montrer les notes du dossier sélectionné
+                filteredNotes = allNotes
+                    .where((note) =>
+                        note.dossierId == selectedFolder.id && note.deleted == false)
+                    .toList();
+              } else {
+                // 4. Par défaut : montrer toutes les notes non supprimées et non verrouillées
+                filteredNotes = allNotes
+                    .where((note) => note.deleted == false && !note.isLocked)
+                    .toList();
+              }
+
+              context.read<LongPressModel>().setAllNotes(filteredNotes);
               return SingleChildScrollView(
                 child: Column(
                   children: [
@@ -148,13 +188,18 @@ class _NotePageState extends State<NotePage> {
                       Padding(
                         padding: EdgeInsets.only(top: 20),
                         child: InkWell(
-                          onTap: () {
-                            Navigator.push(
+                          onTap: () async {
+                            longPressModel.updateDeletedNote(false);
+                            final response = await Navigator.push(
                               context,
                               MaterialPageRoute(
                                 builder: (context) => FoldersPage(),
                               ),
                             );
+
+                            if (response.runtimeType == int) {
+                              longPressModel.updateSelectedFolderId(response);
+                            }
                           },
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.start,
@@ -162,7 +207,13 @@ class _NotePageState extends State<NotePage> {
                               Padding(
                                 padding: const EdgeInsets.only(left: 10),
                                 child: Text(
-                                  "Sans Nom",
+                                  longPressModel.isViewingLocked
+                                      ? "Verrouillé"
+                                      : ((longPressModel.deletedNote != null) &&
+                                              (longPressModel.deletedNote! == true))
+                                          ? "Supprimées récemment"
+                                          : longPressModel.selectedFolder?.nom ??
+                                                "Toutes les notes",
                                   style: TextStyle(
                                     fontSize: 20,
                                     fontFamily: "monospace",
@@ -233,9 +284,23 @@ class _NotePageState extends State<NotePage> {
                           ),
                         ),
                       ),
+                    ((longPressModel.deletedNote != null) &&
+                            (longPressModel.deletedNote! == true))
+                        ? Text(
+                            "Les notes seront supprimées définitivement dans 30 jours.",
+                            style: TextStyle(
+                              color: Colors.grey.shade700,
+                              fontSize: 12,
+                            ),
+                          )
+                        : SizedBox.shrink(),
                     Padding(
                       padding: EdgeInsets.only(top: 10),
-                      child: _buildNotes(context, notes, longPressModel),
+                      child: _buildNotes(
+                        context,
+                        filteredNotes,
+                        longPressModel,
+                      ),
                     ),
                   ],
                 ),
