@@ -18,7 +18,9 @@ class FoldersPage extends StatefulWidget {
 
 class _FoldersPageState extends State<FoldersPage> {
   final TextEditingController _searchController = TextEditingController();
-  List<Dossier> _dossiers = [];
+
+  // List<Dossier> _dossiers = context.watch<LongPressModel>().folders;
+  int _selectedIndex = 0;
 
   // dynamic _selectedRep;
   String _selectedRep = '';
@@ -51,9 +53,9 @@ class _FoldersPageState extends State<FoldersPage> {
         _selectedRep,
       ); // OK ici
     }
-    setState(() {
-      _dossiers = _loadFolders();
-    });
+    // setState(() {
+    //   _dossiers = _loadFolders();
+    // });
   }
 
   void _defaireStatus(BuildContext context) {
@@ -62,14 +64,6 @@ class _FoldersPageState extends State<FoldersPage> {
       context.watch<LongPressModel>().updateDeletedNote(false);
   }
 
-  // void _chargerRep() {
-  //   setState(() {
-  //     if (representations.isEmpty)
-  //       for (var chemin in chemins) {
-  //         representations.add(rep(chemin));
-  //       }
-  //   });
-  // }
   List<Dossier> _loadFolders() {
     return Hive.box<Dossier>('dossiers').values.toList();
   }
@@ -144,6 +138,7 @@ class _FoldersPageState extends State<FoldersPage> {
     required BuildContext mediaContext, // Pour MediaQuery local
     required BuildContext stateContext, // Pour setState et Provider (parent)
     bool hasWidth = true,
+    required int index,
   }) {
     final size = MediaQuery.of(mediaContext).size;
     final isSelected =
@@ -152,33 +147,25 @@ class _FoldersPageState extends State<FoldersPage> {
           stateContext,
           listen: false,
         ).chemin; // Évitez watch, utilisez of sans listen
-    return GestureDetector(
-      onTap: () {
-        stateContext.read<LongPressModel>().updateSelectedChemin(
+    return Card(
+      child: Container(
+        padding: EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          color: !hasWidth ? Colors.transparent : Colors.white,
+          border: Border.all(
+            width: hasWidth ? 1 : 0,
+            color: !hasWidth
+                ? Colors.transparent
+                : (isSelected
+                      ? Colors.blue
+                      : Colors.teal.shade300), // Visuel sélection
+          ),
+          borderRadius: BorderRadius.only(topRight: Radius.elliptical(6, 10)),
+        ),
+        child: Lottie.asset(
           chemin,
-        ); // Pas de setState si pas besoin pour _selectedRep
-        // Si besoin rafraîchir page : setState(() { _selectedRep = chemin; });
-      },
-      child: Card(
-        child: Container(
-          padding: EdgeInsets.all(5),
-          decoration: BoxDecoration(
-            color: !hasWidth ? Colors.transparent : Colors.white,
-            border: Border.all(
-              width: hasWidth ? 1 : 0,
-              color: !hasWidth
-                  ? Colors.transparent
-                  : (isSelected
-                        ? Colors.blue
-                        : Colors.teal.shade300), // Visuel sélection
-            ),
-            borderRadius: BorderRadius.only(topRight: Radius.elliptical(6, 10)),
-          ),
-          child: Lottie.asset(
-            chemin,
-            width: size.width / 3,
-            height: size.height / 6,
-          ),
+          width: index == _selectedIndex ? size.width / 4 : size.width / 6,
+          height: index == _selectedIndex ? size.height / 6 : size.height / 10,
         ),
       ),
     );
@@ -195,53 +182,29 @@ class _FoldersPageState extends State<FoldersPage> {
   }
 
   void _editDossier(Dossier dossier) async {
-    // if (_nouvellTacheController.text.isEmpty) {
-    //   _showSnackBar("Veuillez entrer un nom pour la tâche");
-    //   return;
-    // }
+    final model = context.read<LongPressModel>();
 
     var dossierBox = Hive.box<Dossier>('dossiers');
-    // Rechercher l'index de la tâche dans la boîte
-    int? index;
-    for (var i = 0; i < dossierBox.length; i++) {
-      if (dossierBox.getAt(i)?.id == dossier.id) {
-        index = i;
-        break;
-      }
-    }
+    print("Voici la liste des clés : ${dossierBox.keys.toList()}");
+    print("Le contenu avant la récupération du Hive est : ${dossier.id}");
+    Dossier? dossierToEdit = dossierBox.get(dossier.id)!;
+    print("Voici le contenu du dossier sélectionné : ${dossierToEdit.nom}");
 
-    if (index == null) {
-      _showSnackBar("Dossier non trouvée dans la base de données");
-      return;
-    }
+    dossierToEdit.nom = _searchController.text;
+    dossierToEdit.chemin = dossier.chemin;
+    dossierBox.put(dossier.id, dossierToEdit);
 
-    Dossier editedDossier = Dossier(
-      id: dossier.id,
-      nom: _searchController.text,
-      chemin: dossier.chemin,
-      // Garder l'ancienne heure si aucune nouvelle
-    );
+    // model.updateFoldersList();
 
-    await dossierBox.putAt(index, editedDossier);
+    _showSnackBar("Dossier modifié avec succèsssssssss");
 
-    // setState(() {
-    //   // Mettre à jour la tâche dans la liste _taches
-    //   int listIndex = _taches.indexWhere((t) => t.id == tache.id);
-    //   if (listIndex != -1) {
-    //     _taches[listIndex] = editedTache;
-    //   }
-    //   _selectedDate = null;
-    //   _selectedTime = null;
-    //   _nouvellTacheController.clear();
-    // });
-
-    _showSnackBar("Dossier modifié avec succès");
-    // loadTask(); // Recharger pour mettre à jour le modèle
     Navigator.pop(context);
-  }
+  } 
 
   void _deleteFolder(BuildContext context) {
     final dossier = _editingDossier;
+    final model = context.read<LongPressModel>();
+
     showModalBottomSheet(
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -289,9 +252,11 @@ class _FoldersPageState extends State<FoldersPage> {
 
                           if (keyToDelete != null) {
                             await box.delete(keyToDelete);
-                            setState(() {
-                              _dossiers = _loadFolders();
-                            });
+                            model.updateFoldersList();
+
+                            // setState(() {
+                            //   _dossiers = _loadFolders();
+                            // });
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
@@ -323,6 +288,15 @@ class _FoldersPageState extends State<FoldersPage> {
   }
 
   void _saveFolder(BuildContext stateContext) async {
+    // récupérer le model de Provider
+    final model = stateContext.read<LongPressModel>();
+    // l'id du prochain dossier
+    int id = 0;
+    // Récupérer la boite Hive des  dossiers
+    var folderBox = Hive.box<Dossier>('dossiers');
+    //
+    // Début de la logique
+    //
     if (_searchController.text.isEmpty) {
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -341,13 +315,13 @@ class _FoldersPageState extends State<FoldersPage> {
       );
       return;
     }
-    print("fonction arrive ici 1");
-    final model = stateContext.read<LongPressModel>();
 
-    print('fonction arrive ici 2');
+    if (folderBox.values.toList().isNotEmpty) {
+      id = folderBox.values.length;
+    }
 
     Dossier folder = Dossier(
-      id: (model.getFoldersLength() + 1),
+      id: id,
       nom: _searchController.text,
       chemin: model.chemin,
     );
@@ -355,8 +329,8 @@ class _FoldersPageState extends State<FoldersPage> {
     print('Voici le nom : ${folder.nom}');
     print('Voici le chemin : ${folder.chemin}');
 
-    var folderBox = Hive.box<Dossier>('dossiers');
-    await folderBox.add(folder);
+    await folderBox.put(folder.id, folder);
+    stateContext.read<LongPressModel>().updateFoldersList();
     _searchController.clear();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -372,6 +346,7 @@ class _FoldersPageState extends State<FoldersPage> {
   }
 
   void _nouveauDossier(BuildContext parentContext) {
+    final longPressModel = context.read<LongPressModel>();
     if (_editingDossier != null) _searchController.text = _editingDossier!.nom;
     showModalBottomSheet(
       isScrollControlled: true,
@@ -399,104 +374,35 @@ class _FoldersPageState extends State<FoldersPage> {
                     ),
                   ),
                 ),
-                // FadeInUp(
-                //   child: Card(
-                //     elevation: 8,
-                //     child: Padding(
-                //       padding: EdgeInsets.only(top: 10),
-                //       child: SizedBox(
-                //         child: rep(
-                //           hasWidth: false,
-                //           context.watch<LongPressModel>().chemin.isNotEmpty
-                //               ? context.watch<LongPressModel>().chemin
-                //               : chemins[0],
-                //           context,
 
-                //           //  _selectedRep
-                //         ),
-                //       ),
-                //     ),
-                //   ),
-                // ),
-                FadeInUp(
-                  child: Card(
-                    elevation: 8,
-                    child: Padding(
-                      padding: EdgeInsets.only(top: 10),
-                      child: _editingDossier != null
-                          ? SizedBox(
-                              child: rep(
-                                chemin: _editingDossier!.chemin,
-                                mediaContext: modalContext,
-                                stateContext: parentContext,
-                                hasWidth: false,
-                              ),
-                            )
-                          : SizedBox(
-                              child: rep(
-                                chemin:
-                                    Provider.of<LongPressModel>(
-                                      parentContext,
-                                      listen: false,
-                                    ).chemin.isNotEmpty
-                                    ? Provider.of<LongPressModel>(
-                                        parentContext,
-                                        listen: false,
-                                      ).chemin
-                                    : chemins[0],
-                                mediaContext: modalContext,
-                                stateContext: parentContext,
-                                hasWidth: false,
-                              ),
-                            ),
-                    ),
-                  ),
-                ),
-                // Padding(
-                //   padding: EdgeInsets.all(3),
-                //   child: SingleChildScrollView(
-                //     scrollDirection: Axis.horizontal,
-                //     child: Row(
-                //       // Corrigez spacing : utilisez Wrap ou SizedBox
-                //       children: chemins
-                //           .map(
-                //             (chemin) => FadeInUp(
-                //               child: Padding(
-                //                 // Générez dynamiquement ici
-                //                 padding: EdgeInsets.symmetric(
-                //                   horizontal: 2.5,
-                //                 ), // Espacement manuel
-                //                 child: rep(
-                //                   chemin,
-                //                   context,
-                //                   // chemins.indexOf(chemin),
-                //                 ), // Passe context local
-                //               ),
-                //             ),
-                //           )
-                //           .toList(),
-                //     ),
-                //   ),
-                // ),
                 Padding(
                   padding: EdgeInsets.all(3),
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
-                      children: chemins
-                          .map(
-                            (chemin) => FadeInUp(
-                              child: Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 2.5),
-                                child: rep(
-                                  chemin: chemin,
-                                  mediaContext: modalContext,
-                                  stateContext: parentContext,
-                                ),
+                      children: chemins.asMap().entries.map((entry) {
+                        final index = entry.key;
+                        final chemin = entry.value;
+                        return FadeInUp(
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _selectedIndex = index;
+                              });
+                              longPressModel.updateSelectedChemin(chemin);
+                            },
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 2.5),
+                              child: rep(
+                                index: index,
+                                chemin: chemin,
+                                mediaContext: modalContext,
+                                stateContext: parentContext,
                               ),
                             ),
-                          )
-                          .toList(),
+                          ),
+                        );
+                      }).toList(),
                     ),
                   ),
                 ),
@@ -534,7 +440,9 @@ class _FoldersPageState extends State<FoldersPage> {
                         : _saveFolder(parentContext);
                   },
                   child: Text(
-                    "Enregistrer le dossier",
+                    _editingDossier != null
+                        ? "Modifier le dossier"
+                        : "Enregistrer le dossier",
                     style: TextStyle(color: Colors.blueAccent),
                   ),
                 ),
@@ -759,17 +667,22 @@ class _FoldersPageState extends State<FoldersPage> {
                           ),
                         ),
                       ),
-                      if (_dossiers.isNotEmpty)
+                      if (context.watch<LongPressModel>().folders.isNotEmpty)
                         Padding(
                           padding: EdgeInsets.only(top: 10),
                           child: ListView.builder(
-                            itemCount: _dossiers.length,
+                            itemCount: context
+                                .watch<LongPressModel>()
+                                .folders
+                                .length,
                             shrinkWrap:
                                 true, // Garde true pour nesting dans Column
                             physics:
                                 NeverScrollableScrollPhysics(), // Pas de scroll double
                             itemBuilder: (context, idx) {
-                              final dossier = _dossiers[idx];
+                              final dossier = context
+                                  .watch<LongPressModel>()
+                                  .folders[idx];
                               return GestureDetector(
                                 onLongPressStart: (details) {
                                   final position = RelativeRect.fromLTRB(
@@ -835,9 +748,6 @@ class _FoldersPageState extends State<FoldersPage> {
                             },
                           ),
                         ),
-                      // Spacer(),
-                      // OutlinedButton(
-                      //     onPressed: () {}, child: Text("Nouveau dossier")),
                     ],
                   ),
                 ),
@@ -877,13 +787,6 @@ class _FoldersPageState extends State<FoldersPage> {
           ],
         ),
       ),
-      // floatingActionButton: Container(
-      //   padding: EdgeInsets.only(top: 5, bottom: 5, left: 15, right: 15),
-      //   decoration: BoxDecoration(
-      //     color: Colors.blueAccent,
-      //   ),
-      //   child: Text("Nouveau Dossier"),
-      // ),
     );
   }
 

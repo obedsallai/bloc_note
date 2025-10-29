@@ -154,6 +154,7 @@ class _MyHomePageState extends State<MyHomePage> {
     final longPressModel = context.watch<LongPressModel>();
 
     return AppBar(
+      backgroundColor: Color.fromARGB(255, 245, 238, 238), // Fond blanc propre
       leading: isLongPressActive
           ? IconButton(
               onPressed: () => _toggleLongPress(context),
@@ -300,6 +301,7 @@ class _MyHomePageState extends State<MyHomePage> {
 
     // Barre de navigation principale
     return BottomNavigationBar(
+      backgroundColor: Color.fromARGB(255, 245, 238, 238), // Fond blanc propre
       type: BottomNavigationBarType.fixed,
       selectedItemColor: Colors.blueAccent,
       currentIndex: selectedIndex,
@@ -309,10 +311,7 @@ class _MyHomePageState extends State<MyHomePage> {
           icon: Icon(CupertinoIcons.pencil_outline),
           label: "Notes",
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.check_circle),
-          label: "Tâches",
-        ),
+        BottomNavigationBarItem(icon: Icon(Icons.task_alt), label: "Tâches"),
       ],
     );
   }

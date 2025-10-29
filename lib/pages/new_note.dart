@@ -607,7 +607,7 @@ class _NewNotePageState extends State<NewNotePage> {
         isLocked: _isLocked, // On enregistre l'état de verrouillage
       );
       var noteBox = Hive.box<Note>('notes');
-      noteBox.add(note);
+      noteBox.put(note.id, note);
       // Afficher un message de succès
       _showSnackBar('Note enregistrée avec succès !');
       setState(() {

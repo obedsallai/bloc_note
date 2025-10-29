@@ -16,7 +16,6 @@ dependencies:
   pattern_lock: ^2.0.0
   flutter_localization: ^0.3.3
   cupertino_icons: ^1.0.8
-  zefyrka: ^1.6.0
   flutter_quill: ^11.4.2
   image_picker: ^1.2.0
   permission_handler: ^12.0.1
@@ -27,6 +26,7 @@ dependencies:
   lottie: ^3.3.2
   provider: ^6.1.5+1
   path_provider: ^2.1.5
+  flutter_launcher_icons: ^0.14.4
 
 dev_dependencies:
   flutter_test:
@@ -41,3 +41,10 @@ flutter:
     - assets/search.json
     #   - images/a_dot_ham.jpeg
   uses-material-design: true
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: "AppIcon"
+  image_path: "assets/playstore.png"
+  min_sdk_android: 21
+  remove_alpha_ios: true

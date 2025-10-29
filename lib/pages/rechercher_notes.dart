@@ -75,6 +75,7 @@ class _RechercherNoteState extends State<RechercherNote> {
       backgroundColor: Color.fromARGB(255, 245, 238, 238), // Fond blanc propre
 
       appBar: AppBar(
+        backgroundColor: Color.fromARGB(255, 245, 238, 238),
         title: TextField(
           controller: _searchController,
           autofocus: true,

@@ -547,6 +547,7 @@ class _RechercherTacheState extends State<RechercherTache> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Color.fromARGB(255, 245, 238, 238),
       appBar: AppBar(
         backgroundColor: Color.fromARGB(
           255,

@@ -163,15 +163,22 @@ class _NotePageState extends State<NotePage> {
               // NOUVELLE LOGIQUE DE FILTRAGE
               if (longPressModel.isViewingLocked) {
                 // 1. Mode verrouillé : montrer uniquement les notes verrouillées
-                filteredNotes = allNotes.where((note) => note.isLocked).toList();
+                filteredNotes = allNotes
+                    .where((note) => note.isLocked)
+                    .toList();
               } else if (longPressModel.deletedNote == true) {
                 // 2. Mode corbeille : montrer les notes supprimées
-                filteredNotes = allNotes.where((note) => note.deleted == true).toList();
+                filteredNotes = allNotes
+                    .where((note) => note.deleted == true)
+                    .toList();
               } else if (selectedFolder != null) {
                 // 3. Mode dossier : montrer les notes du dossier sélectionné
                 filteredNotes = allNotes
-                    .where((note) =>
-                        note.dossierId == selectedFolder.id && note.deleted == false)
+                    .where(
+                      (note) =>
+                          note.dossierId == selectedFolder.id &&
+                          note.deleted == false,
+                    )
                     .toList();
               } else {
                 // 4. Par défaut : montrer toutes les notes non supprimées et non verrouillées
@@ -210,10 +217,11 @@ class _NotePageState extends State<NotePage> {
                                   longPressModel.isViewingLocked
                                       ? "Verrouillé"
                                       : ((longPressModel.deletedNote != null) &&
-                                              (longPressModel.deletedNote! == true))
-                                          ? "Supprimées récemment"
-                                          : longPressModel.selectedFolder?.nom ??
-                                                "Toutes les notes",
+                                            (longPressModel.deletedNote! ==
+                                                true))
+                                      ? "Supprimées récemment"
+                                      : longPressModel.selectedFolder?.nom ??
+                                            "Toutes les notes",
                                   style: TextStyle(
                                     fontSize: 20,
                                     fontFamily: "monospace",

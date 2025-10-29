@@ -66,6 +66,21 @@ class LongPressModel with ChangeNotifier {
     notifyListeners();
   }
 
+  //liste des dossiers
+  List<Dossier> _folders = Hive.box<Dossier>('dossiers').values.toList();
+  List<Dossier> get folders => _folders;
+
+  void updateFoldersList() {
+    _folders = Hive.box<Dossier>('dossiers').values.toList();
+    notifyListeners();
+  }
+
+  // List<Dossier> getFolders() {
+  //   final folders = Hive.box<Dossier>('dossiers').values.toList();
+  //    folders;
+  //   notifyListeners();
+  // }
+
   // case à cocher complète
   bool _allItemsSelected = false;
   List<Tache> _allItems = [];
